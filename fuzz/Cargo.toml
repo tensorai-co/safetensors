@@ -1,0 +1,22 @@
+[package]
+name = "safetensors-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+official = { package = "safetensors", git = "https://github.com/safetensors/safetensors", rev = "82651113813c334ef323ff567dc0373a78f84253" }
+tensorai-safetensors = { path = ".." }
+
+[[bin]]
+name = "read"
+path = "fuzz_targets/read.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

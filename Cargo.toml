@@ -1,0 +1,53 @@
+[package]
+name = "tensorai-safetensors"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Read and write safetensors files"
+repository = "https://github.com/tensorai-co/safetensors"
+keywords = ["safetensors", "tensor", "weights", "llm"]
+categories = ["encoding", "parser-implementations", "science"]
+exclude = ["/.github", "/fuzz"]
+
+[lib]
+name = "safetensors"
+
+[features]
+default = ["mmap"]
+# `MappedSafeTensors`
+mmap = ["dep:memmap2"]
+# `half::f16` and `half::bf16` as element types
+half = ["dep:half"]
+
+[dependencies]
+bytemuck = "1"
+half = { version = "2", features = ["bytemuck"], optional = true }
+memmap2 = { version = "0.9", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false }
+# Pinned to unreleased source: release 0.8 still accepts duplicate keys.
+official = { package = "safetensors", git = "https://github.com/safetensors/safetensors", rev = "82651113813c334ef323ff567dc0373a78f84253" }
+proptest = "1"
+tempfile = "3"
+
+[[bench]]
+name = "load"
+harness = false
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[workspace]
+exclude = ["fuzz"]
