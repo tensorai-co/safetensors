@@ -114,6 +114,9 @@ fn main() -> safetensors::Result<()> {
 }
 ```
 
+`read_part` reads only some bytes of a tensor, for example a few rows of a large
+table.
+
 ## Files that do not follow the format exactly
 
 By default, a file that breaks a rule of the format gives an error. Some

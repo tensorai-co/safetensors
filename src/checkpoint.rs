@@ -11,8 +11,15 @@ use crate::{
     Conformance, Error, IndexError, Result, SafeTensorsFile, TensorInfo, header::StringMap,
 };
 
-const SINGLE_FILE: &str = "model.safetensors";
-const INDEX_FILE: &str = "model.safetensors.index.json";
+/// What a model is called in its folder, in one file and as an index. The second pair is
+/// Mistral's own.
+const NAMES: [[&str; 2]; 2] = [
+    ["model.safetensors", "model.safetensors.index.json"],
+    [
+        "consolidated.safetensors",
+        "consolidated.safetensors.index.json",
+    ],
+];
 
 /// A model in one file, or split across several.
 ///
@@ -49,8 +56,9 @@ impl Checkpoint {
     /// Opens a model folder, an index file or a single file.
     ///
     /// In a folder, `model.safetensors` is used if it exists, and
-    /// `model.safetensors.index.json` otherwise. A path ending in `.json` is
-    /// an index. This reads only headers, and keeps every file open.
+    /// `model.safetensors.index.json` otherwise. Without either, Mistral's names
+    /// count, which start with `consolidated`. A path ending in `.json` is an index.
+    /// This reads only headers, and keeps every file open.
     ///
     /// # Errors
     ///
@@ -69,14 +77,16 @@ impl Checkpoint {
     pub fn open_with(path: impl AsRef<Path>, conformance: Conformance) -> Result<Self> {
         let path = path.as_ref();
         if path.is_dir() {
-            let single = path.join(SINGLE_FILE);
-            let index = path.join(INDEX_FILE);
-            // Without either, report the name people expect to find.
-            if index.exists() && !single.exists() {
-                Self::open_index(&index, conformance)
-            } else {
-                Self::open_single(&single, conformance)
+            for [single, index] in NAMES.map(|names| names.map(|name| path.join(name))) {
+                if single.exists() {
+                    return Self::open_single(&single, conformance);
+                }
+                if index.exists() {
+                    return Self::open_index(&index, conformance);
+                }
             }
+            // Without any, report the name people expect to find.
+            Self::open_single(&path.join(NAMES[0][0]), conformance)
         } else if path.extension() == Some(OsStr::new("json")) {
             Self::open_index(path, conformance)
         } else {
@@ -176,6 +186,16 @@ impl Checkpoint {
     /// the tensor, or if reading fails.
     pub fn read_into(&self, name: &str, buffer: &mut [u8]) -> Result<()> {
         self.file(name)?.read_into(name, buffer)
+    }
+
+    /// Reads a part of one tensor's bytes into your buffer, from byte `start` of the tensor on.
+    /// This is for tables that are too large to read as a whole.
+    ///
+    /// # Errors
+    ///
+    /// Fails if there is no such tensor, if the part is not inside of it, or if reading fails.
+    pub fn read_part(&self, name: &str, start: u64, buffer: &mut [u8]) -> Result<()> {
+        self.file(name)?.read_part(name, start, buffer)
     }
 
     fn file(&self, name: &str) -> Result<&SafeTensorsFile> {

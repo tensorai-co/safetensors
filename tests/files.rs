@@ -32,6 +32,14 @@ fn reads_tensors() {
     file.read_into("b", &mut buffer).unwrap();
     assert_eq!(buffer, [4, 5]);
 
+    file.read_part("a", 1, &mut buffer).unwrap();
+    assert_eq!(buffer, [2, 3]);
+    file.read_part("a", 3, &mut []).unwrap();
+    for start in [2, 4, u64::MAX] {
+        let error = file.read_part("a", start, &mut buffer).unwrap_err();
+        assert!(matches!(error, Error::BufferLength { actual: 2, .. }));
+    }
+
     assert!(matches!(
         file.read_into("a", &mut buffer),
         Err(Error::BufferLength {

@@ -61,7 +61,25 @@ fn split_model() {
         let mut buffer = [0];
         model.read_into("b", &mut buffer).unwrap();
         assert_eq!(buffer, *b"b");
+        model.read_part("c", 0, &mut buffer).unwrap();
+        assert_eq!(buffer, *b"c");
     }
+}
+
+#[test]
+fn names_from_mistral() {
+    let folder = split(GOOD);
+    let index = folder.path().join("consolidated.safetensors.index.json");
+    fs::rename(folder.path().join(INDEX), index).unwrap();
+    let model = Checkpoint::open(folder.path()).unwrap();
+    assert_eq!(model.tensors().count(), 3);
+    write(folder.path().join("consolidated.safetensors"), &["one"]);
+    let model = Checkpoint::open(folder.path()).unwrap();
+    assert_eq!(model.tensors().count(), 1);
+    // The usual names come first.
+    write(folder.path().join("model.safetensors"), &["d", "e"]);
+    let model = Checkpoint::open(folder.path()).unwrap();
+    assert_eq!(model.tensors().count(), 2);
 }
 
 #[test]

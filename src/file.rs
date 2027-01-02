@@ -86,6 +86,24 @@ impl SafeTensorsFile {
         read_exact_at(&self.file, buffer, offset)
             .map_err(|error| Error::from(error).in_file(&self.path))
     }
+
+    /// Reads a part of one tensor's bytes into your buffer, from byte `start` of the tensor on.
+    /// This is for tables that are too large to read as a whole.
+    ///
+    /// # Errors
+    ///
+    /// Fails if there is no such tensor, if the part is not inside of it, or if reading fails.
+    pub fn read_part(&self, name: &str, start: u64, buffer: &mut [u8]) -> Result<()> {
+        let info = self.header.require(name)?;
+        let actual = buffer.len() as u64;
+        let expected = info.byte_len().saturating_sub(start);
+        if start > info.byte_len() || actual > expected {
+            return Err(Error::BufferLength { expected, actual });
+        }
+        let offset = self.header.data_start() + info.data_offsets.start + start;
+        read_exact_at(&self.file, buffer, offset)
+            .map_err(|error| Error::from(error).in_file(&self.path))
+    }
 }
 
 fn open_header(path: &Path, conformance: Conformance) -> Result<(File, Header)> {
